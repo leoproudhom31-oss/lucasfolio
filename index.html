@@ -1,0 +1,889 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <meta charset="UTF-8"/>
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>Lucas Nieto – Technicien Systèmes & Réseaux</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,700;1,700&family=Anton&family=Inter:wght@300;400;600&display=swap" rel="stylesheet"/>
+
+  <style>
+    :root {
+      --accent1: #6c63ff;
+      --accent2: #00d4aa;
+      --accent3: #ff6b9d;
+      --ease: cubic-bezier(0.77, 0, 0.18, 1);
+      --transition: 0.65s var(--ease);
+    }
+
+    /* ── Base ── */
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Inter', sans-serif; cursor: none; overflow-x: hidden; }
+    .font-serif-italic { font-family: 'Playfair Display', serif; }
+    .font-condensed    { font-family: 'Anton', sans-serif; }
+
+    /* ══════════════════════════════
+       CUSTOM CURSOR
+    ══════════════════════════════ */
+    #cursor-dot {
+      width: 8px; height: 8px; border-radius: 50%;
+      background: var(--accent2);
+      position: fixed; pointer-events: none; z-index: 9999;
+      transform: translate(-50%, -50%);
+      transition: transform .1s, background .3s;
+    }
+    #cursor-ring {
+      width: 36px; height: 36px; border-radius: 50%;
+      border: 1.5px solid rgba(108,99,255,.6);
+      position: fixed; pointer-events: none; z-index: 9998;
+      transform: translate(-50%, -50%);
+      transition: width .35s var(--ease), height .35s var(--ease),
+                  border-color .3s, transform .12s;
+    }
+    body.hovering #cursor-ring {
+      width: 56px; height: 56px;
+      border-color: var(--accent2);
+      background: rgba(0,212,170,.06);
+    }
+    body.clicking #cursor-dot { transform: translate(-50%,-50%) scale(2.5); }
+
+    /* ══════════════════════════════
+       SCROLL PROGRESS BAR
+    ══════════════════════════════ */
+    #scroll-progress {
+      position: fixed; top: 0; left: 0; height: 2px; z-index: 200;
+      background: linear-gradient(90deg, var(--accent1), var(--accent2));
+      transition: width .1s linear;
+      pointer-events: none;
+    }
+
+    /* ══════════════════════════════
+       GLASSMORPHISM
+    ══════════════════════════════ */
+    .glass {
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      background: rgba(255,255,255,0.07);
+      border: 1px solid rgba(255,255,255,0.12);
+    }
+    .glass-dark {
+      backdrop-filter: blur(18px) saturate(160%);
+      -webkit-backdrop-filter: blur(18px) saturate(160%);
+      background: rgba(0,0,0,0.35);
+      border: 1px solid rgba(255,255,255,0.08);
+    }
+
+    /* ══════════════════════════════
+       TOGGLE SWITCH (interrupteur)
+    ══════════════════════════════ */
+    .hero-toggle {
+      display: inline-flex; align-items: center;
+      background: rgba(0,0,0,.45);
+      border: 1px solid rgba(255,255,255,.1);
+      border-radius: 50px; padding: 5px; gap: 2px;
+      position: relative;
+      backdrop-filter: blur(12px);
+    }
+    .toggle-btn {
+      padding: .42rem 1rem; border: none; border-radius: 50px;
+      cursor: none; font-size: .75rem; font-weight: 600;
+      letter-spacing: .4px; background: transparent;
+      color: rgba(255,255,255,.35); transition: color .3s;
+      position: relative; z-index: 1; white-space: nowrap;
+    }
+    .toggle-btn.active { color: #fff; }
+    .toggle-pill {
+      position: absolute; height: calc(100% - 10px); border-radius: 50px;
+      background: linear-gradient(135deg, var(--accent1), var(--accent2));
+      transition: var(--transition); top: 5px; z-index: 0;
+      box-shadow: 0 0 20px rgba(108,99,255,.4);
+    }
+
+    /* ══════════════════════════════
+       HERO CAROUSEL
+    ══════════════════════════════ */
+    .hero-track {
+      display: flex; width: 100%; height: 100%;
+      transition: transform var(--transition);
+      will-change: transform;
+    }
+    .hero-panel { min-width: 100%; height: 100%; position: relative; }
+
+    /* ══════════════════════════════
+       GRADIENT TEXTS
+    ══════════════════════════════ */
+    .grad-purple { background: linear-gradient(90deg,var(--accent1),#a78bfa); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+    .grad-pink   { background: linear-gradient(90deg,var(--accent3),#ff9a5c); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+    .grad-green  { background: linear-gradient(90deg,var(--accent2),#5ce1e6); -webkit-background-clip:text; -webkit-text-fill-color:transparent; background-clip:text; }
+
+    /* ══════════════════════════════
+       VUE TRANSITIONS
+    ══════════════════════════════ */
+    .fade-enter-active, .fade-leave-active { transition: opacity .35s, transform .35s var(--ease); }
+    .fade-enter-from  { opacity:0; transform:translateY(10px); }
+    .fade-leave-to    { opacity:0; transform:translateY(-8px); }
+
+    /* ══════════════════════════════
+       SCROLL REVEAL
+    ══════════════════════════════ */
+    .reveal {
+      opacity: 0; transform: translateY(32px);
+      transition: opacity .7s var(--ease), transform .7s var(--ease);
+    }
+    .reveal.visible { opacity: 1; transform: translateY(0); }
+    .reveal-delay-1 { transition-delay: .1s; }
+    .reveal-delay-2 { transition-delay: .2s; }
+    .reveal-delay-3 { transition-delay: .3s; }
+    .reveal-delay-4 { transition-delay: .4s; }
+
+    /* ══════════════════════════════
+       3D TILT CARD
+    ══════════════════════════════ */
+    .tilt-card {
+      transform-style: preserve-3d;
+      transition: transform .15s ease, box-shadow .15s ease;
+      will-change: transform;
+    }
+
+    /* ══════════════════════════════
+       SKILL BAR
+    ══════════════════════════════ */
+    @keyframes fillBar { from { width: 0; } }
+    .skill-bar-fill { animation: fillBar 1.4s var(--ease) forwards; }
+
+    /* ══════════════════════════════
+       TIMELINE DOT
+    ══════════════════════════════ */
+    .t-item {
+      position: relative; padding-left: 1.4rem;
+      border-left: 2px solid rgba(255,255,255,.1);
+      padding-bottom: 1.8rem;
+    }
+    .t-item::before {
+      content:''; position:absolute; left:-5px; top:6px;
+      width:8px; height:8px; border-radius:50%;
+      background: var(--accent2);
+      box-shadow: 0 0 8px var(--accent2);
+    }
+
+    /* ══════════════════════════════
+       DOTS INDICATOR
+    ══════════════════════════════ */
+    .dot {
+      width:7px; height:7px; border-radius:50%;
+      background: rgba(255,255,255,.2); cursor:none; transition:.35s;
+    }
+    .dot.active { background: var(--accent1); transform:scale(1.5); box-shadow:0 0 8px var(--accent1); }
+
+    /* ══════════════════════════════
+       NAV ACTIVE LINK
+    ══════════════════════════════ */
+    .nav-link { transition: color .3s, background .3s; }
+    .nav-link.active { color: #fff !important; background: rgba(108,99,255,.15); }
+
+    /* ══════════════════════════════
+       MAGNETIC BUTTON
+    ══════════════════════════════ */
+    .btn-magnetic {
+      display:inline-flex; align-items:center; gap:.5rem;
+      padding:.65rem 1.6rem; border-radius:50px;
+      font-size:.85rem; font-weight:600; letter-spacing:.4px;
+      cursor:none; transition: transform .2s var(--ease), box-shadow .2s;
+      will-change: transform;
+      text-decoration: none;
+    }
+    .btn-primary-m {
+      background: linear-gradient(135deg,var(--accent1),var(--accent2));
+      color:#fff;
+      box-shadow:0 4px 24px rgba(108,99,255,.35);
+    }
+    .btn-primary-m:hover { box-shadow:0 8px 32px rgba(108,99,255,.5); }
+    .btn-ghost-m {
+      background:transparent;
+      border:1px solid rgba(255,255,255,.15);
+      color:rgba(255,255,255,.65);
+    }
+    .btn-ghost-m:hover { border-color:rgba(108,99,255,.5); background:rgba(108,99,255,.07); }
+
+    /* ══════════════════════════════
+       TOOLTIP
+    ══════════════════════════════ */
+    [data-tooltip] { position:relative; }
+    [data-tooltip]::after {
+      content: attr(data-tooltip);
+      position:absolute; bottom:110%; left:50%; transform:translateX(-50%);
+      background:rgba(0,0,0,.85); color:#fff; font-size:.7rem;
+      padding:.3rem .7rem; border-radius:6px; white-space:nowrap;
+      opacity:0; pointer-events:none; transition:opacity .2s;
+      backdrop-filter:blur(8px); border:1px solid rgba(255,255,255,.1);
+    }
+    [data-tooltip]:hover::after { opacity:1; }
+
+    /* ══════════════════════════════
+       KEYBOARD HINT
+    ══════════════════════════════ */
+    .kbd-hint {
+      display:inline-flex; align-items:center; gap:.4rem;
+      font-size:.68rem; color:rgba(255,255,255,.25);
+      letter-spacing:.05em;
+    }
+    .kbd {
+      padding:.15rem .45rem; border-radius:4px;
+      background:rgba(255,255,255,.07);
+      border:1px solid rgba(255,255,255,.15);
+      font-family:monospace; font-size:.65rem; color:rgba(255,255,255,.4);
+    }
+
+    /* ══════════════════════════════
+       GLITCH TEXT (décoratif BG)
+    ══════════════════════════════ */
+    .glitch-text {
+      position:relative;
+      color:transparent;
+      -webkit-text-stroke: 1px rgba(108,99,255,.08);
+      user-select:none; pointer-events:none;
+    }
+
+    /* ══════════════════════════════
+       NOISE OVERLAY
+    ══════════════════════════════ */
+    .noise::before {
+      content:''; position:absolute; inset:0; z-index:0; pointer-events:none; opacity:.03;
+      background-image: url("data:image/svg+xml,%3Csvg viewBox='0 0 256 256' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noise'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.9' numOctaves='4' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noise)'/%3E%3C/svg%3E");
+      background-size: 200px;
+    }
+  </style>
+</head>
+
+<body class="bg-gray-950 overflow-x-hidden" id="app">
+
+  <!-- ══ CURSOR ══ -->
+  <div id="cursor-dot"></div>
+  <div id="cursor-ring"></div>
+
+  <!-- ══ SCROLL PROGRESS ══ -->
+  <div id="scroll-progress"></div>
+
+  <!-- ══════════════════════════════════════
+       NAV
+  ══════════════════════════════════════ -->
+  <nav class="fixed top-0 left-0 right-0 z-50 flex items-center glass-dark h-12 border-b border-white/[0.07]">
+    <!-- Logo -->
+    <div class="w-14 flex items-center justify-center border-r border-white/[0.07] h-full shrink-0">
+      <a href="#hero" class="font-condensed text-base tracking-tight text-emerald-400 cursor-none">LN</a>
+    </div>
+    <!-- Links -->
+    <a href="#hero"     data-section="hero"     class="nav-link flex-1 flex items-center justify-center h-full border-r border-white/[0.07] text-white/40 text-[0.7rem] font-semibold tracking-widest uppercase hover:text-white cursor-none">Accueil</a>
+    <a href="#about"    data-section="about"    class="nav-link flex-1 flex items-center justify-center h-full border-r border-white/[0.07] text-white/40 text-[0.7rem] font-semibold tracking-widest uppercase hover:text-white cursor-none">Profil</a>
+    <a href="#skills"   data-section="skills"   class="nav-link flex-1 flex items-center justify-center h-full border-r border-white/[0.07] text-white/40 text-[0.7rem] font-semibold tracking-widest uppercase hover:text-white cursor-none">Compétences</a>
+    <a href="#timeline" data-section="timeline" class="nav-link flex-1 flex items-center justify-center h-full border-r border-white/[0.07] text-white/40 text-[0.7rem] font-semibold tracking-widest uppercase hover:text-white cursor-none">Parcours</a>
+    <!-- LinkedIn -->
+    <div class="w-12 flex items-center justify-center h-full">
+      <a href="https://www.linkedin.com/in/lucas-nieto-30454027a" target="_blank"
+         data-tooltip="Voir le profil LinkedIn"
+         class="text-white/30 hover:text-emerald-400 transition-colors cursor-none">
+        <svg class="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+          <path d="M16 8a6 6 0 016 6v7h-4v-7a2 2 0 00-2-2 2 2 0 00-2 2v7h-4v-7a6 6 0 016-6zM2 9h4v12H2z"/>
+          <circle cx="4" cy="4" r="2"/>
+        </svg>
+      </a>
+    </div>
+  </nav>
+
+  <!-- ══════════════════════════════════════
+       HERO — split 50/50 full height
+       Gauche : carousel visuel
+       Droite : texte réactif Vue
+  ══════════════════════════════════════ -->
+  <section id="hero" class="min-h-screen pt-12 grid grid-cols-2 noise" style="height:100vh;">
+
+    <!-- ─────────── COL GAUCHE : Carousel ─────────── -->
+    <div class="relative overflow-hidden" style="height:calc(100vh - 3rem);">
+
+      <!-- Typo décorative BG -->
+      <div class="absolute inset-0 flex flex-col items-center justify-center pointer-events-none select-none z-0">
+        <span class="glitch-text font-condensed" style="font-size:9rem;line-height:1;">LUCAS</span>
+        <span class="glitch-text font-condensed" style="font-size:9rem;line-height:1;">NIETO</span>
+      </div>
+
+      <!-- Track -->
+      <div class="hero-track" id="heroTrack" style="height:100%;">
+
+        <!-- Panel 0 · Tech -->
+        <div class="hero-panel flex flex-col items-center justify-center gap-8 px-10 text-center"
+             style="background:linear-gradient(160deg,#0d0d1a 0%,#1a0a2e 60%,#0a1628 100%);">
+          <!-- Grid overlay -->
+          <div class="absolute inset-0 pointer-events-none"
+               style="background-image:linear-gradient(rgba(108,99,255,.1) 1px,transparent 1px),linear-gradient(90deg,rgba(108,99,255,.1) 1px,transparent 1px);background-size:40px 40px;opacity:.5;"></div>
+          <!-- Avatar -->
+          <div class="relative z-10 w-28 h-28 rounded-full p-0.5 flex items-center justify-center"
+               style="background:linear-gradient(135deg,var(--accent1),var(--accent2));">
+            <div class="w-full h-full rounded-full bg-gray-900 flex items-center justify-center text-5xl">🖥️</div>
+          </div>
+          <!-- Pills -->
+          <div class="relative z-10 flex flex-wrap justify-center gap-2">
+            <span v-for="p in panels[0].pills" :key="p"
+                  class="text-xs font-semibold px-3 py-1 rounded-full border border-white/10 bg-white/5 text-white/60"
+                  :data-tooltip="p">{{ p }}</span>
+          </div>
+          <!-- Stat -->
+          <div class="relative z-10 glass-dark rounded-2xl px-7 py-4">
+            <p class="font-condensed text-5xl text-emerald-400 leading-none">5+</p>
+            <p class="text-[0.65rem] text-white/35 tracking-widest uppercase mt-1">Technos maîtrisées</p>
+          </div>
+        </div>
+
+        <!-- Panel 1 · Humain -->
+        <div class="hero-panel flex flex-col items-center justify-center gap-8 px-10 text-center"
+             style="background:linear-gradient(160deg,#1a0a0a 0%,#2a0d1a 60%,#0f1a0a 100%);">
+          <div class="absolute inset-0 pointer-events-none"
+               style="background:radial-gradient(circle at 30% 70%,rgba(255,107,157,.14) 0%,transparent 60%),radial-gradient(circle at 70% 20%,rgba(0,212,170,.09) 0%,transparent 60%);"></div>
+          <div class="relative z-10 w-28 h-28 rounded-full p-0.5 flex items-center justify-center"
+               style="background:linear-gradient(135deg,var(--accent3),#ff9a5c);">
+            <div class="w-full h-full rounded-full bg-gray-900 flex items-center justify-center text-5xl">🤝</div>
+          </div>
+          <div class="relative z-10 flex flex-wrap justify-center gap-2">
+            <span v-for="p in panels[1].pills" :key="p"
+                  class="text-xs font-semibold px-3 py-1 rounded-full border border-white/10 bg-white/5 text-white/60">{{ p }}</span>
+          </div>
+          <div class="relative z-10 glass-dark rounded-2xl px-7 py-4">
+            <p class="font-condensed text-5xl leading-none" style="color:var(--accent3)">TSA</p>
+            <p class="text-[0.65rem] text-white/35 tracking-widest uppercase mt-1">Concentration maximale</p>
+          </div>
+        </div>
+
+        <!-- Panel 2 · Open-Source -->
+        <div class="hero-panel flex flex-col items-center justify-center gap-8 px-10 text-center"
+             style="background:linear-gradient(160deg,#001a10 0%,#0a1a05 60%,#001520 100%);">
+          <div class="absolute inset-0 pointer-events-none"
+               style="background:radial-gradient(ellipse at 50% 90%,rgba(0,212,170,.2) 0%,transparent 70%);"></div>
+          <div class="relative z-10 w-28 h-28 rounded-full p-0.5 flex items-center justify-center"
+               style="background:linear-gradient(135deg,var(--accent2),#5ce1e6);">
+            <div class="w-full h-full rounded-full bg-gray-900 flex items-center justify-center text-5xl">🐧</div>
+          </div>
+          <div class="relative z-10 flex flex-wrap justify-center gap-2">
+            <span v-for="p in panels[2].pills" :key="p"
+                  class="text-xs font-semibold px-3 py-1 rounded-full border border-white/10 bg-white/5 text-white/60">{{ p }}</span>
+          </div>
+          <div class="relative z-10 glass-dark rounded-2xl px-7 py-4">
+            <p class="font-condensed text-5xl leading-none" style="color:var(--accent2)">LAB</p>
+            <p class="text-[0.65rem] text-white/35 tracking-widest uppercase mt-1">Homelab actif 24/7</p>
+          </div>
+        </div>
+
+      </div><!-- /hero-track -->
+    </div>
+
+    <!-- ─────────── COL DROITE : Texte réactif ─────────── -->
+    <div class="relative flex flex-col justify-between px-12 py-10 noise"
+         style="background:linear-gradient(160deg,#111118 0%,#0e1a14 100%); height:calc(100vh - 3rem);">
+
+      <!-- Label section coin -->
+      <div class="absolute top-6 right-8 text-[0.65rem] font-condensed tracking-[0.3em] text-emerald-500/60 uppercase select-none">
+        Profil
+      </div>
+
+      <!-- ── Contenu principal ── -->
+      <div class="flex-1 flex flex-col justify-center gap-5">
+
+        <!-- Tag badge animé -->
+        <transition name="fade" mode="out-in">
+          <div :key="'tag-'+current"
+               class="self-start inline-flex items-center gap-2 text-[0.7rem] font-bold tracking-widest uppercase px-4 py-1.5 rounded-full border"
+               :style="panels[current].tagStyle">
+            {{ panels[current].tagEmoji }}&nbsp;{{ panels[current].tagLabel }}
+          </div>
+        </transition>
+
+        <!-- Titre -->
+        <transition name="fade" mode="out-in">
+          <div :key="'title-'+current">
+            <h1 class="font-condensed leading-none" style="font-size:clamp(1.9rem,3.5vw,3rem);">
+              <span class="text-white block">Lucas Nieto</span>
+              <span class="block" :class="panels[current].gradClass">{{ panels[current].line1 }}</span>
+              <span class="block" :class="panels[current].gradClass">{{ panels[current].line2 }}</span>
+            </h1>
+          </div>
+        </transition>
+
+        <!-- Sous-titre -->
+        <transition name="fade" mode="out-in">
+          <p :key="'sub-'+current"
+             class="text-sm text-white/45 leading-relaxed max-w-sm">
+            {{ panels[current].subtitle }}
+          </p>
+        </transition>
+
+        <!-- CTAs magnétiques -->
+        <transition name="fade" mode="out-in">
+          <div :key="'cta-'+current" class="flex gap-3 flex-wrap">
+            <a :href="panels[current].cta1.href"
+               :target="panels[current].cta1.target||'_self'"
+               class="btn-magnetic btn-primary-m magnetic">
+              {{ panels[current].cta1.label }}
+            </a>
+            <a :href="panels[current].cta2.href"
+               class="btn-magnetic btn-ghost-m magnetic">
+              {{ panels[current].cta2.label }}
+            </a>
+          </div>
+        </transition>
+
+      </div><!-- /contenu principal -->
+
+      <!-- ── Zone basse : toggle + dots + meta ── -->
+      <div class="flex flex-col gap-4">
+
+        <!-- Keyboard hint -->
+        <div class="kbd-hint">
+          <span class="kbd">←</span>
+          <span>naviguer</span>
+          <span class="kbd">→</span>
+        </div>
+
+        <!-- Toggle interrupteur -->
+        <div class="hero-toggle" id="heroToggle">
+          <div class="toggle-pill" id="togglePill"></div>
+          <button v-for="(p, i) in panels" :key="i"
+                  class="toggle-btn" :class="{active: current===i}"
+                  @click="goTo(i)">
+            {{ p.tagEmoji }}&nbsp;{{ p.btnLabel }}
+          </button>
+        </div>
+
+        <!-- Dots + meta card -->
+        <div class="flex items-center justify-between gap-4">
+          <div class="flex gap-2 items-center">
+            <div v-for="(p, i) in panels" :key="i"
+                 class="dot" :class="{active: current===i}"
+                 @click="goTo(i)"></div>
+            <!-- Timer progress -->
+            <div class="ml-2 h-0.5 w-16 rounded-full bg-white/10 overflow-hidden">
+              <div class="h-full rounded-full bg-emerald-400/50" id="autoTimer"></div>
+            </div>
+          </div>
+
+          <!-- Glass meta card -->
+          <transition name="fade" mode="out-in">
+            <div :key="'meta-'+current" class="glass rounded-2xl px-5 py-3 text-right">
+              <p class="text-[0.65rem] tracking-widest font-bold text-white/70 uppercase">{{ panels[current].metaTitle }}</p>
+              <p class="text-[0.65rem] tracking-wide" style="color:var(--accent2)">{{ panels[current].metaSub }}</p>
+              <p class="font-condensed text-base text-white/40 mt-0.5">Toulouse · 2026</p>
+            </div>
+          </transition>
+        </div>
+
+      </div><!-- /zone basse -->
+
+    </div><!-- /col droite -->
+  </section>
+
+  <!-- ══════════════════════════════════════
+       ABOUT — split 50/50
+  ══════════════════════════════════════ -->
+  <section id="about" class="min-h-screen grid grid-cols-2">
+
+    <!-- Gauche : cards about -->
+    <div class="bg-gray-950 relative flex flex-col items-center justify-center overflow-hidden py-16 px-10 gap-4 noise">
+      <div class="absolute inset-0 flex items-center justify-center pointer-events-none select-none">
+        <span class="glitch-text font-condensed" style="font-size:11rem;line-height:1;transform:rotate(12deg)">ABOUT</span>
+      </div>
+      <div v-for="(card, i) in aboutCards" :key="card.title"
+           class="reveal tilt-card glass-dark rounded-2xl p-5 w-full max-w-sm cursor-none z-10 hover:border-emerald-400/20 border border-transparent transition-colors"
+           :class="'reveal-delay-'+i">
+        <div class="flex items-start gap-4">
+          <span class="text-2xl shrink-0">{{ card.icon }}</span>
+          <div>
+            <p class="font-condensed text-base text-emerald-300">{{ card.title }}</p>
+            <p class="text-xs text-white/40 leading-relaxed mt-1">{{ card.body }}</p>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Droite : titre + meta -->
+    <div class="flex flex-col justify-between p-14 noise"
+         style="background:linear-gradient(160deg,#0e1a14 0%,#111118 100%);">
+      <div class="flex-1 flex items-center">
+        <h2 class="font-serif-italic italic leading-tight text-white/90 reveal"
+            style="font-size:clamp(2.5rem,5vw,4.2rem);">
+          (En reconversion<br/>depuis<br/>Toulouse)
+        </h2>
+      </div>
+      <!-- Meta -->
+      <div class="glass rounded-2xl p-6 self-end max-w-xs reveal reveal-delay-2">
+        <div class="text-right space-y-2">
+          <p class="text-[0.65rem] tracking-[0.25em] font-bold text-emerald-400 uppercase">Lucas Nieto</p>
+          <p class="text-[0.65rem] tracking-widest text-white/40 uppercase">Systèmes & Réseaux</p>
+          <p class="text-[0.65rem] tracking-widest text-white/40 uppercase">Linux · Cisco · Proxmox</p>
+          <p class="text-[0.65rem] tracking-widest text-white/40 uppercase">Toulouse · France</p>
+          <p class="font-condensed text-xl text-white/60 pt-1">2026</p>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ══════════════════════════════════════
+       SKILLS — split 50/50
+  ══════════════════════════════════════ -->
+  <section id="skills" class="min-h-screen grid grid-cols-2">
+
+    <!-- Gauche : titre -->
+    <div class="flex flex-col items-start justify-center p-14 bg-gray-950 noise">
+      <h2 class="font-serif-italic italic text-white/90 leading-tight mb-6 reveal"
+          style="font-size:clamp(3rem,6vw,5rem);">
+        (Stack<br/>technique)
+      </h2>
+      <p class="text-sm text-white/35 leading-relaxed max-w-xs mb-8 reveal reveal-delay-1">
+        Compétences acquises en autodidacte, renforcées par MOOC ANSSI et Netacad Cisco. Homelab Proxmox actif.
+      </p>
+      <!-- Skill counter -->
+      <div class="glass-dark rounded-2xl px-7 py-5 reveal reveal-delay-2">
+        <p class="font-condensed text-5xl text-emerald-400 leading-none">{{ skills.length }}</p>
+        <p class="text-[0.65rem] text-white/35 tracking-widest uppercase mt-1">Compétences clés</p>
+      </div>
+    </div>
+
+    <!-- Droite : skill cards -->
+    <div class="flex flex-col justify-center gap-2.5 p-10 noise"
+         style="background:linear-gradient(160deg,#0e1a14 0%,#111118 100%);">
+      <div v-for="(sk, i) in skills" :key="sk.name"
+           class="reveal tilt-card glass-dark rounded-xl p-4 border border-transparent hover:border-emerald-400/20 transition-colors"
+           :class="'reveal-delay-'+Math.min(i,4)"
+           :data-tooltip="sk.detail">
+        <div class="flex items-center gap-3 mb-2">
+          <span class="text-lg">{{ sk.icon }}</span>
+          <span class="text-sm font-semibold text-white/75">{{ sk.name }}</span>
+          <span class="ml-auto font-condensed text-sm" style="color:var(--accent2)">{{ sk.level }}%</span>
+        </div>
+        <div class="h-1 rounded-full bg-white/10 overflow-hidden">
+          <div class="h-full rounded-full skill-bar-fill"
+               :style="{ width: sk.level+'%', background:'linear-gradient(90deg,var(--accent1),var(--accent2))' }"></div>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ══════════════════════════════════════
+       TIMELINE — split 50/50
+  ══════════════════════════════════════ -->
+  <section id="timeline" class="min-h-screen grid grid-cols-2">
+
+    <!-- Gauche : Expériences -->
+    <div class="bg-gray-950 flex flex-col justify-center p-14 relative overflow-hidden noise">
+      <div class="absolute inset-0 flex items-center justify-center pointer-events-none select-none">
+        <span class="glitch-text font-condensed" style="font-size:10rem;line-height:1;">XP</span>
+      </div>
+      <h3 class="font-condensed text-2xl text-emerald-400 mb-8 relative z-10 reveal">💼 Expérience</h3>
+      <div class="relative z-10">
+        <div v-for="(item, i) in experience" :key="item.title"
+             class="t-item reveal" :class="'reveal-delay-'+(i+1)">
+          <p class="text-xs font-semibold tracking-widest mb-1" style="color:var(--accent2)">{{ item.date }}</p>
+          <p class="text-sm font-bold text-white/85 mb-1">{{ item.title }}</p>
+          <p class="text-xs text-white/35 leading-relaxed">{{ item.sub }}</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Droite : Formation + Contact CTA -->
+    <div class="flex flex-col justify-between p-14 noise"
+         style="background:linear-gradient(160deg,#0e1a14 0%,#111118 100%);">
+      <div>
+        <h3 class="font-condensed text-2xl text-emerald-400 mb-8 reveal">🎓 Formation</h3>
+        <div v-for="(item, i) in formation" :key="item.title"
+             class="t-item reveal" :class="'reveal-delay-'+(i+1)">
+          <p class="text-xs font-semibold tracking-widest mb-1" style="color:var(--accent2)">{{ item.date }}</p>
+          <p class="text-sm font-bold text-white/85 mb-1">{{ item.title }}</p>
+          <p class="text-xs text-white/35 leading-relaxed">{{ item.sub }}</p>
+        </div>
+      </div>
+
+      <!-- Contact CTA -->
+      <div class="glass rounded-3xl p-7 mt-6 reveal reveal-delay-2">
+        <p class="font-condensed text-3xl text-white leading-none">LET'S</p>
+        <p class="font-condensed text-3xl leading-none" style="color:var(--accent2)">WORK</p>
+        <p class="font-condensed text-3xl text-white leading-none mb-5">TOGETHER</p>
+        <div class="flex gap-3 flex-wrap">
+          <a href="https://www.linkedin.com/in/lucas-nieto-30454027a" target="_blank"
+             data-tooltip="Ouvrir LinkedIn"
+             class="btn-magnetic btn-ghost-m magnetic text-xs px-4 py-2">
+            🔗 LinkedIn
+          </a>
+          <a href="mailto:contact@example.com"
+             data-tooltip="Envoyer un email"
+             class="btn-magnetic btn-ghost-m magnetic text-xs px-4 py-2">
+            ✉️ Email
+          </a>
+        </div>
+      </div>
+    </div>
+
+  </section>
+
+  <!-- ══ FOOTER ══ -->
+  <footer class="glass-dark border-t border-white/[0.06] py-4 text-center">
+    <p class="text-[0.65rem] text-white/25 tracking-widest uppercase">
+      Lucas Nieto · Technicien Systèmes & Réseaux · Toulouse · 2026
+    </p>
+  </footer>
+
+
+  <!-- ══════════════════════════════════════
+       VUE 3 APP
+  ══════════════════════════════════════ -->
+  <script>
+  const { createApp } = Vue;
+
+  createApp({
+    data() {
+      return {
+        current: 0,
+        autoInterval: null,
+
+        panels: [
+          {
+            btnLabel: 'Tech',
+            tagEmoji: '⚙️', tagLabel: 'Profil Technique',
+            tagStyle: 'color:#6c63ff;border-color:rgba(108,99,255,.4);background:rgba(108,99,255,.08);',
+            gradClass: 'grad-purple',
+            line1: 'Futur Technicien',
+            line2: 'Systèmes & Réseaux',
+            subtitle: 'Passionné d\'infrastructure IT — Linux, Windows Server, Proxmox/ESX et protocoles réseau (BGP, RIP, IPSEC). Autodidacte structuré, MOOC ANSSI & Netacad Cisco.',
+            cta1: { label: '🔗 LinkedIn', href: 'https://www.linkedin.com/in/lucas-nieto-30454027a', target: '_blank' },
+            cta2: { label: 'Compétences →', href: '#skills' },
+            pills: ['Linux', 'Cisco', 'Proxmox', 'BGP', '802.1X'],
+            metaTitle: 'Systèmes & Réseaux',
+            metaSub: 'Linux · Windows Server · Cisco',
+          },
+          {
+            btnLabel: 'Humain',
+            tagEmoji: '🤝', tagLabel: 'Savoir-être',
+            tagStyle: 'color:#ff6b9d;border-color:rgba(255,107,157,.4);background:rgba(255,107,157,.08);',
+            gradClass: 'grad-pink',
+            line1: 'Réactivité.',
+            line2: 'Rigueur. Équipe.',
+            subtitle: 'Parcours en restauration → réactivité face aux incidents, travail sous pression. Ma particularité TSA est un atout : concentration et attention aux détails hors normes.',
+            cta1: { label: 'Découvrir le profil', href: '#about' },
+            cta2: { label: 'LinkedIn ↗', href: 'https://www.linkedin.com/in/lucas-nieto-30454027a' },
+            pills: ['Réactivité', 'Rigueur', 'Protocoles', 'TSA'],
+            metaTitle: 'Savoir-être',
+            metaSub: 'Restauration → Reconversion IT',
+          },
+          {
+            btnLabel: 'Open-Source',
+            tagEmoji: '🐧', tagLabel: 'Open-Source',
+            tagStyle: 'color:#00d4aa;border-color:rgba(0,212,170,.4);background:rgba(0,212,170,.08);',
+            gradClass: 'grad-green',
+            line1: 'Lab perso.',
+            line2: 'Auto-formation continue.',
+            subtitle: 'Homelab actif sous Proxmox & Arch Linux. Sécurité réseau (IPSEC, 802.1X), stockage distribué (SAN Brocade, NAS QNAP). Veille technologique permanente.',
+            cta1: { label: 'Mon parcours', href: '#timeline' },
+            cta2: { label: 'Tech stack →', href: '#skills' },
+            pills: ['Arch', 'Proxmox', 'QNAP', 'IPSEC', 'SAN'],
+            metaTitle: 'Open-Source',
+            metaSub: 'Homelab · Proxmox · Arch Linux',
+          },
+        ],
+
+        aboutCards: [
+          { icon: '🎯', title: 'Objectif',            body: 'Intégrer un poste de Technicien Systèmes & Réseaux pour valider mes compétences d\'autodidacte via MOOC ANSSI et Netacad Cisco.' },
+          { icon: '🔬', title: 'Homelab & Curiosité', body: 'Virtualisation Proxmox/ESX, SAN Brocade, NAS QNAP, routage BGP/RIP, sécurisation 802.1X et IPSEC.' },
+          { icon: '🍽️', title: 'Parcours atypique',   body: 'BTS MHR à la Résidence Tolosa — gestion de stress, protocoles rigoureux, teamwork sous pression.' },
+          { icon: '🧠', title: 'TSA = Atout',          body: 'Hyperfocus sur les sujets complexes, pensée systémique et sensibilité aux détails dans la config d\'infrastructures.' },
+        ],
+
+        skills: [
+          { icon: '🐧', name: 'Linux (Arch / Fedora)',  level: 85, detail: 'Déploiement, admin système, scripting' },
+          { icon: '🪟', name: 'Windows Server',          level: 72, detail: 'AD, GPO, DNS, DHCP' },
+          { icon: '🌐', name: 'Cisco / Netacad',         level: 70, detail: 'Switching, routing, IOS' },
+          { icon: '🔀', name: 'BGP / RIP',               level: 65, detail: 'Protocoles de routage dynamique' },
+          { icon: '🔒', name: '802.1X / IPSEC',          level: 68, detail: 'Auth réseau, tunnels chiffrés' },
+          { icon: '⚡', name: 'Proxmox / ESX',           level: 78, detail: 'VMs, containers, clusters' },
+          { icon: '💾', name: 'SAN Brocade / QNAP',      level: 62, detail: 'Stockage distribué, Fibre Channel' },
+          { icon: '🛡️', name: 'MOOC ANSSI',              level: 74, detail: 'Cybersécurité, bonnes pratiques SI' },
+        ],
+
+        experience: [
+          { date: 'En cours',     title: 'Reconversion IT',         sub: 'Homelab actif, certifications, MOOC ANSSI, Netacad Cisco — montée en compétences Systèmes & Réseaux.' },
+          { date: 'Précédemment', title: 'Cook — Résidence Tolosa', sub: 'Gestion de service, protocoles d\'hygiène, travail en équipe sous pression.' },
+        ],
+        formation: [
+          { date: 'En cours',               title: 'MOOC ANSSI',    sub: 'Cybersécurité, sécurité des SI, bonnes pratiques.' },
+          { date: 'En cours',               title: 'Netacad Cisco',  sub: 'Réseaux, routage, commutation, protocoles.' },
+          { date: 'Sept. 2021 – Juin 2023', title: 'BTS MHR',        sub: 'C.F.A. Commerce et Services — Alimentaire & Management.' },
+        ],
+      }
+    },
+
+    mounted() {
+      this.$nextTick(() => {
+        this.updatePill(0);
+        this.startAuto();
+        this.initReveal();
+        this.initTilt();
+      });
+      window.addEventListener('resize',  () => this.updatePill(this.current));
+      window.addEventListener('keydown', (e) => {
+        if (e.key === 'ArrowRight') this.goTo((this.current + 1) % this.panels.length);
+        if (e.key === 'ArrowLeft')  this.goTo((this.current - 1 + this.panels.length) % this.panels.length);
+      });
+    },
+
+    methods: {
+      goTo(index) {
+        this.current = index;
+        const track = document.getElementById('heroTrack');
+        if (track) track.style.transform = `translateX(-${index * 100}%)`;
+        this.$nextTick(() => this.updatePill(index));
+        this.resetAuto();
+      },
+
+      updatePill(index) {
+        const toggle = document.getElementById('heroToggle');
+        const pill   = document.getElementById('togglePill');
+        if (!toggle || !pill) return;
+        const btns  = toggle.querySelectorAll('.toggle-btn');
+        if (!btns[index]) return;
+        const tRect = toggle.getBoundingClientRect();
+        const bRect = btns[index].getBoundingClientRect();
+        pill.style.left  = (bRect.left - tRect.left - 5) + 'px';
+        pill.style.width = bRect.width + 'px';
+      },
+
+      startAuto() {
+        const timer  = document.getElementById('autoTimer');
+        let   prog   = 0;
+        const TICK   = 50;   // ms
+        const TOTAL  = 5000; // ms per slide
+        if (timer) timer.style.transition = 'none';
+        this.autoInterval = setInterval(() => {
+          prog += TICK;
+          const pct = (prog / TOTAL) * 100;
+          if (timer) {
+            timer.style.transition = `width ${TICK}ms linear`;
+            timer.style.width = pct + '%';
+          }
+          if (prog >= TOTAL) {
+            prog = 0;
+            if (timer) { timer.style.transition='none'; timer.style.width='0%'; }
+            this.goTo((this.current + 1) % this.panels.length);
+          }
+        }, TICK);
+      },
+
+      resetAuto() {
+        clearInterval(this.autoInterval);
+        const timer = document.getElementById('autoTimer');
+        if (timer) { timer.style.transition='none'; timer.style.width='0%'; }
+        this.startAuto();
+      },
+
+      initReveal() {
+        const obs = new IntersectionObserver((entries) => {
+          entries.forEach(el => {
+            if (el.isIntersecting) { el.target.classList.add('visible'); obs.unobserve(el.target); }
+          });
+        }, { threshold: 0.15 });
+        document.querySelectorAll('.reveal').forEach(el => obs.observe(el));
+      },
+
+      initTilt() {
+        document.querySelectorAll('.tilt-card').forEach(card => {
+          card.addEventListener('mousemove', (e) => {
+            const r = card.getBoundingClientRect();
+            const x = (e.clientX - r.left) / r.width  - 0.5;
+            const y = (e.clientY - r.top)  / r.height - 0.5;
+            card.style.transform = `perspective(600px) rotateX(${-y*8}deg) rotateY(${x*8}deg) translateZ(4px)`;
+          });
+          card.addEventListener('mouseleave', () => {
+            card.style.transform = 'perspective(600px) rotateX(0) rotateY(0) translateZ(0)';
+          });
+        });
+      },
+    }
+  }).mount('#app');
+
+
+  /* ══════════════════════
+     VANILLA JS UX EXTRAS
+  ══════════════════════ */
+
+  // ── Custom cursor ──
+  const dot  = document.getElementById('cursor-dot');
+  const ring = document.getElementById('cursor-ring');
+  let mx=0, my=0, rx=0, ry=0;
+
+  document.addEventListener('mousemove', (e) => {
+    mx = e.clientX; my = e.clientY;
+    dot.style.left = mx+'px'; dot.style.top = my+'px';
+  });
+
+  (function animRing() {
+    rx += (mx - rx) * 0.12;
+    ry += (my - ry) * 0.12;
+    ring.style.left = rx+'px'; ring.style.top = ry+'px';
+    requestAnimationFrame(animRing);
+  })();
+
+  document.querySelectorAll('a, button, [data-tooltip], .dot, .tilt-card').forEach(el => {
+    el.addEventListener('mouseenter', () => document.body.classList.add('hovering'));
+    el.addEventListener('mouseleave', () => document.body.classList.remove('hovering'));
+  });
+  document.addEventListener('mousedown', () => document.body.classList.add('clicking'));
+  document.addEventListener('mouseup',   () => document.body.classList.remove('clicking'));
+
+  // ── Scroll progress + active nav ──
+  const progress = document.getElementById('scroll-progress');
+  const sections = document.querySelectorAll('section[id]');
+  const navLinks = document.querySelectorAll('.nav-link');
+
+  window.addEventListener('scroll', () => {
+    const pct = (window.scrollY / (document.body.scrollHeight - window.innerHeight)) * 100;
+    progress.style.width = pct + '%';
+
+    // Active nav
+    let active = '';
+    sections.forEach(s => {
+      if (window.scrollY >= s.offsetTop - 80) active = s.id;
+    });
+    navLinks.forEach(a => {
+      a.classList.toggle('active', a.dataset.section === active);
+    });
+  }, { passive: true });
+
+  // ── Magnetic buttons ──
+  document.querySelectorAll('.magnetic').forEach(btn => {
+    btn.addEventListener('mousemove', (e) => {
+      const r  = btn.getBoundingClientRect();
+      const cx = r.left + r.width  / 2;
+      const cy = r.top  + r.height / 2;
+      const dx = (e.clientX - cx) * 0.3;
+      const dy = (e.clientY - cy) * 0.3;
+      btn.style.transform = `translate(${dx}px, ${dy}px)`;
+    });
+    btn.addEventListener('mouseleave', () => {
+      btn.style.transform = 'translate(0,0)';
+    });
+  });
+
+  // ── Swipe tactile hero ──
+  let touchStartX = 0;
+  const heroSection = document.getElementById('hero');
+  heroSection.addEventListener('touchstart', (e) => { touchStartX = e.touches[0].clientX; }, { passive: true });
+  heroSection.addEventListener('touchend',   (e) => {
+    const dx = e.changedTouches[0].clientX - touchStartX;
+    if (Math.abs(dx) > 50) {
+      const app = document.getElementById('app').__vue_app__;
+      // accès via custom event
+      heroSection.dispatchEvent(new CustomEvent('hero-swipe', { detail: dx > 0 ? 'prev' : 'next' }));
+    }
+  });
+
+  </script>
+</body>
+</html>
